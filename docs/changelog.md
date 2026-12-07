@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 --------------------------------------------------------------------------------
 
-## [5.0.0] - 2026-12-07
+## [4.2.0] - 2026-12-07
 * Require PHP 8.4 (raised from 8.3)
 * Update PHPUnit to version 12
 * Run PHPStan level 8 next to the PHPUnit suite (`composer test`) and fix all findings
