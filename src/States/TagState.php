@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class TagState
+class TagState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,16 +18,15 @@ class TagState
 	 */
 	public function parse(StateParser $context): int
 	{
-		return match ($context->scanCharacter())
+		return match ($context->scan_character())
 		{
 			'/'     => STATE_CLOSING_TAG,
 			'?'     => STATE_PI,
 			'%'     => STATE_JASP,
 			'!'     => STATE_ESCAPE,
-			default => \HTMLSax3\tap(STATE_OPENING_TAG, static function () use ($context): void
-			{
-				$context->unscanCharacter();
-		}),
+			default => \HTMLSax3\tap(STATE_OPENING_TAG, static function () use ($context): void {
+				$context->unscan_character();
+			}),
 		};
 	}
 }

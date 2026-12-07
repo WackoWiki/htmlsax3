@@ -50,17 +50,17 @@ class CaseFolding
 	 * Folds up open tag callbacks
 	 * @param \HTMLSax3\HTMLSax3 $parser
 	 * @param string $tag tag name
-	 * @param array $attrs tag attributes
+	 * @param array<string,string|null> $attrs tag attributes
 	 * @param bool $empty
 	 * @access protected
 	 */
-	public function foldOpen(\HTMLSax3\HTMLSax3 $parser, string $tag, array $attrs = [], bool $empty = false): void
+	public function fold_open(\HTMLSax3\HTMLSax3 $parser, string $tag, array $attrs = [], bool $empty = false): void
 	{
 		$this->orig_obj->{$this->orig_open_method}(
-		$parser,
-		strtoupper($tag),
-		$attrs,
-		$empty,
+			$parser,
+			strtoupper($tag),
+			$attrs,
+			$empty,
 		);
 	}
 
@@ -71,12 +71,12 @@ class CaseFolding
 	 * @param bool $empty
 	 * @access protected
 	 */
-	public function foldClose(\HTMLSax3\HTMLSax3 $parser, string $tag, bool $empty = false): void
+	public function fold_close(\HTMLSax3\HTMLSax3 $parser, string $tag, bool $empty = false): void
 	{
 		$this->orig_obj->{$this->orig_close_method}(
-		$parser,
-		strtoupper($tag),
-		$empty,
+			$parser,
+			strtoupper($tag),
+			$empty,
 		);
 	}
 }

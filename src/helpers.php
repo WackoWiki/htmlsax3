@@ -15,12 +15,12 @@ namespace HTMLSax3;
  *
  *   return match ($char) {
  *       '/' => STATE_CLOSING_TAG,
- *       default => tap(STATE_OPENING_TAG, fn() => $context->unscanCharacter()),
+ *       default => tap(STATE_OPENING_TAG, fn() => $context->unscan_character()),
  *   };
  *
  * @template T
  * @param T $value
- * @param callable(...mixed): mixed $callback
+ * @param callable(mixed):mixed $callback
  * @return T
  */
 function tap(mixed $value, callable $callback): mixed

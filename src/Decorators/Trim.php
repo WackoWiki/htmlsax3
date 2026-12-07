@@ -48,7 +48,7 @@ class Trim
 	 * @param string $data element data
 	 * @access protected
 	 */
-	public function trimData(\HTMLSax3\HTMLSax3 $parser, string $data): void
+	public function trim_data(\HTMLSax3\HTMLSax3 $parser, string $data): void
 	{
 		$data = trim($data);
 

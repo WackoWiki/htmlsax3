@@ -45,13 +45,13 @@ class HTMLSax3
 	 * NullHandler for all callbacks<br />
 	 * <b>Example:</b>
 	 * <pre>
-	 * $myHandler = new MyHandler();
+	 * $my_handler = new MyHandler();
 	 * $parser = new HTMLSax3();
-	 * $parser->set_object($myHandler);
+	 * $parser->set_object($my_handler);
 	 * $parser->set_option('XML_OPTION_CASE_FOLDING');
-	 * $parser->set_element_handler('myOpenHandler','myCloseHandler');
-	 * $parser->set_data_handler('myDataHandler');
-	 * $parser->parser($xml);
+	 * $parser->set_element_handler('my_open_handler', 'my_close_handler');
+	 * $parser->set_data_handler('my_data_handler');
+	 * $parser->parse($xml);
 	 * </pre>
 	 * @access public
 	 */
@@ -72,8 +72,9 @@ class HTMLSax3
 	 * Sets the user defined handler object. Throws an InvalidArgumentException
 	 * if supplied argument is not an object.
 	 *
-	 * The handler object is stored by reference so that decorators can
-	 * wrap it in place without breaking the callback chain.
+	 * The handler object is attached to every callback channel that has not
+	 * been replaced by a decorator, so it may be set before or after the
+	 * individual set_*_handler() calls.
 	 *
 	 * @param object $object handler object containing SAX callback methods
 	 * @access public
@@ -81,7 +82,7 @@ class HTMLSax3
 	 */
 	public function set_object(object $object): true
 	{
-		$this->state_parser->handler_default = $object;
+		$this->state_parser->set_handler_object($object);
 
 		return true;
 	}
@@ -124,7 +125,7 @@ class HTMLSax3
 
 		throw new InvalidArgumentException(
 			'HTMLSax3::set_option(' . $name . ') illegal',
-			);
+		);
 	}
 
 	/**
@@ -134,7 +135,7 @@ class HTMLSax3
 	 * instance of HTMLSax3 and the second being the contents of an
 	 * XML element e.g.
 	 * <pre>
-	 * function myDataHander(& $parser,$data){}
+	 * function my_data_handler(HTMLSax3 $parser, string $data){}
 	 * </pre>
 	 * @param string $data_method name of method
 	 * @access public
@@ -143,21 +144,22 @@ class HTMLSax3
 	 */
 	public function set_data_handler(string $data_method): void
 	{
-		$this->state_parser->handler_object_data = &$this->state_parser->handler_default;
+		$this->state_parser->handler_object_data = $this->state_parser->handler_default;
 		$this->state_parser->handler_method_data = $data_method;
 	}
 
 	/**
 	 * Sets the open and close tag handlers
-	 * <br />The open handler method must accept three arguments; the parser,
-	 * the tag name and an array of attributes e.g.
+	 * <br />The open handler method must accept four arguments; the parser,
+	 * the tag name, an array of attributes and a flag telling whether the
+	 * tag was self closing e.g.
 	 * <pre>
-	 * function myOpenHander(& $parser, $tagname, $attrs=[]){}
+	 * function my_open_handler(HTMLSax3 $parser, string $tag, array $attrs, bool $empty){}
 	 * </pre>
-	 * The close handler method must accept two arguments; the parser and
-	 * the tag name e.g.
+	 * The close handler method must accept three arguments; the parser,
+	 * the tag name and the same self closing flag e.g.
 	 * <pre>
-	 * function myCloseHander(& $parser,$tagname){}
+	 * function my_close_handler(HTMLSax3 $parser, string $tag, bool $empty){}
 	 * </pre>
 	 * @param string $opening_method name of open method
 	 * @param string $closing_method name of close method
@@ -167,7 +169,7 @@ class HTMLSax3
 	 */
 	public function set_element_handler(string $opening_method, string $closing_method): void
 	{
-		$this->state_parser->handler_object_element = &$this->state_parser->handler_default;
+		$this->state_parser->handler_object_element = $this->state_parser->handler_default;
 		$this->state_parser->handler_method_opening = $opening_method;
 		$this->state_parser->handler_method_closing = $closing_method;
 	}
@@ -178,7 +180,7 @@ class HTMLSax3
 	 * The handler method must accept three arguments; the parser, the
 	 * PI target and data inside the PI
 	 * <pre>
-	 * function myPIHander(& $parser,$target, $data){}
+	 * function my_pi_handler(HTMLSax3 $parser, string $target, string $data){}
 	 * </pre>
 	 * @param string $pi_method name of method
 	 * @access public
@@ -187,7 +189,7 @@ class HTMLSax3
 	 */
 	public function set_pi_handler(string $pi_method): void
 	{
-		$this->state_parser->handler_object_pi = &$this->state_parser->handler_default;
+		$this->state_parser->handler_object_pi = $this->state_parser->handler_default;
 		$this->state_parser->handler_method_pi = $pi_method;
 	}
 
@@ -197,7 +199,7 @@ class HTMLSax3
 	 * The handler method must accept two arguments; the parser and the
 	 * contents of the escaped section
 	 * <pre>
-	 * function myEscapeHander(& $parser, $data){}
+	 * function my_escape_handler(HTMLSax3 $parser, string $data){}
 	 * </pre>
 	 * @param string $escape_method name of method
 	 * @access public
@@ -206,7 +208,7 @@ class HTMLSax3
 	 */
 	public function set_escape_handler(string $escape_method): void
 	{
-		$this->state_parser->handler_object_escape = &$this->state_parser->handler_default;
+		$this->state_parser->handler_object_escape = $this->state_parser->handler_default;
 		$this->state_parser->handler_method_escape = $escape_method;
 	}
 
@@ -215,7 +217,7 @@ class HTMLSax3
 	 * The handler method must accept two arguments; the parser and
 	 * body of the JASP tag
 	 * <pre>
-	 * function myJaspHander(& $parser, $data){}
+	 * function my_jasp_handler(HTMLSax3 $parser, string $data){}
 	 * </pre>
 	 * @param string $jasp_method name of method
 	 * @access public
@@ -224,7 +226,7 @@ class HTMLSax3
 	 */
 	public function set_jasp_handler(string $jasp_method): void
 	{
-		$this->state_parser->handler_object_jasp = &$this->state_parser->handler_default;
+		$this->state_parser->handler_object_jasp = $this->state_parser->handler_default;
 		$this->state_parser->handler_method_jasp = $jasp_method;
 	}
 
@@ -234,8 +236,8 @@ class HTMLSax3
 	 * <br />Intended for use from within a user defined handler called
 	 * via the $parser reference e.g.
 	 * <pre>
-	 * function myDataHandler(& $parser, $data) {
-	 *     echo( 'Current position: '.$parser->get_current_position() );
+	 * function my_data_handler(HTMLSax3 $parser, string $data) {
+	 *     echo('Current position: ' . $parser->get_current_position());
 	 * }
 	 * </pre>
 	 * @access public

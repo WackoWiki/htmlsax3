@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class JaspState
+class JaspState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,7 +18,7 @@ class JaspState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$text = $context->scanUntilString('%>');
+		$text = $context->scan_until_string('%>');
 
 		if ($text !== '')
 		{
@@ -26,8 +26,8 @@ class JaspState
 			{$context->handler_method_jasp}($context->htmlsax, $text);
 		}
 
-		$context->ignoreCharacter();
-		$context->ignoreCharacter();
+		$context->ignore_character();
+		$context->ignore_character();
 
 		return STATE_START;
 	}

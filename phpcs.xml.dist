@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<ruleset name="HTMLSax3">
+	<description>
+		PSR-12 based ruleset adapted to the HTMLSax3 house style:
+		tab indentation and Allman braces (opening brace on its own line).
+	</description>
+
+	<file>src</file>
+	<file>tests</file>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="extensions" value="php"/>
+	<arg name="parallel" value="8"/>
+
+	<rule ref="PSR12">
+		<!-- The house style indents with tabs, PSR-12 mandates spaces. -->
+		<exclude name="Generic.WhiteSpace.DisallowTabIndent"/>
+		<exclude name="Generic.WhiteSpace.ScopeIndent"/>
+
+		<!-- Functions and methods are snake_case, not camelCase. -->
+		<exclude name="PSR1.Methods.CamelCapsMethodName"/>
+
+		<!-- The legacy decorator class names (Entities_Parsed, Escape_Stripper)
+		     are part of the published API and keep their historic spelling. -->
+		<exclude name="PSR1.Classes.ClassDeclaration"/>
+		<exclude name="Squiz.Classes.ValidClassName"/>
+
+		<!-- Allman style: the opening brace goes on its own line. -->
+		<exclude name="Squiz.ControlStructures.ControlSignature"/>
+		<exclude name="Squiz.Functions.MultiLineFunctionDeclaration"/>
+
+		<!-- The house style spells the alternative branch "else if". -->
+		<exclude name="PSR2.ControlStructures.ElseIfDeclaration"/>
+
+		<!-- The historic file header and the legacy _parse() method stay. -->
+		<exclude name="PSR12.Files.FileHeader"/>
+		<exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
+	</rule>
+
+	<rule ref="Generic.WhiteSpace.ScopeIndent">
+		<properties>
+			<property name="indent" value="4"/>
+			<property name="tabIndent" value="true"/>
+		</properties>
+	</rule>
+
+	<rule ref="Generic.WhiteSpace.DisallowTabIndent">
+		<exclude name="Generic.WhiteSpace.DisallowTabIndent.TabsUsed"/>
+	</rule>
+</ruleset>

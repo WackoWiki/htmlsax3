@@ -1,6 +1,6 @@
 # HTMLSax3
 
-A modernized **PHP 8.5-compatible** port of the classic HTMLSax3 SAX-style parser for HTML/XML, maintained by the WackoWiki team. Drop-in compatible with the original API, fully strict-typed, namespace-clean, and free of legacy PEAR dependencies.
+A modernized **PHP 8.4-compatible** port of the classic HTMLSax3 SAX-style parser for HTML/XML, maintained by the WackoWiki team. Drop-in compatible with the original API, fully strict-typed, namespace-clean, and free of legacy PEAR dependencies.
 
 > Originally ported from Python to PHP by Alexander Zhukov, then refactored for PEAR by Harry Fuecks, with extensive contributions from the Sitepointforums Advanced PHP community.
 
@@ -8,11 +8,12 @@ A modernized **PHP 8.5-compatible** port of the classic HTMLSax3 SAX-style parse
 
 ## Features
 
-- **PHP 8.5 ready** — strict types, constructor property promotion, match expressions, `readonly` properties where applicable, no legacy quirks.
+- **PHP 8.4 ready** — strict types, constructor property promotion, match expressions, `readonly` properties where applicable, no legacy quirks.
 - **Zero PEAR dependency** — the original `PEAR::raiseError()` calls have been replaced with native `InvalidArgumentException`.
 - **PSR-4 autoloaded** under the `HTMLSax3\` namespace with sub-namespaces for `States\` and `Decorators\`.
 - **Fully decorator-driven** options system — trim, case-folding, entity parsing, escape stripping, linefeed/tab breaks.
-- **Lightweight** — no external dependencies, runs anywhere PHP 8.5+ runs.
+- **Lightweight** — no external dependencies, runs anywhere PHP 8.4+ runs.
+- **Static analysis clean** — PHPStan level 8 and PHPUnit 12 run as part of `composer test`.
 - **Used in production** by [SafeHTML](https://wackowiki.org/doc/Dev/Projects/SafeHTML) and [WackoWiki](https://wackowiki.org).
 
 ---
@@ -57,6 +58,7 @@ If you can't use Composer, require the autoloader (or each file in dependency or
 require_once 'src/helpers.php';
 require_once 'src/HTMLSax3.php';
 require_once 'src/NullHandler.php';
+require_once 'src/States/State.php';
 require_once 'src/States/StateParser.php';
 require_once 'src/States/StartingState.php';
 require_once 'src/States/TagState.php';
@@ -76,6 +78,36 @@ require_once 'src/Decorators/Trim.php';
 
 ---
 
+## Coding style
+
+The project follows a deliberate house style that is **not** PSR-12:
+
+| Rule | Convention |
+|------|------------|
+| Indentation | tabs |
+| Braces | Allman — the opening brace always goes on its own line |
+| Functions, methods, properties, variables | `snake_case` |
+| Classes | `CamelCase` |
+
+The historical spelling of the published API is kept where renaming it would break
+consumers: the `HTMLSax3` facade methods (`set_object()`, `set_option()`,
+`set_data_handler()`, `set_element_handler()`, `set_pi_handler()`,
+`set_escape_handler()`, `set_jasp_handler()`, `get_current_position()`,
+`get_length()`, `parse()`), the `NullHandler::DoNothing()` default callback, the
+`STATE_*` constants and the `HTMLSax3\Decorators\Entities_Parsed`,
+`Entities_Unparsed` and `Escape_Stripper` class names.
+
+Both style checkers are configured to enforce this house style rather than to
+replace it:
+
+```bash
+composer cs-check            # PHP CS Fixer, dry run
+composer cs-fix              # PHP CS Fixer, apply
+composer phpcs               # PHP_CodeSniffer, house style ruleset
+```
+
+---
+
 ## Namespace map
 
 All classes live under `HTMLSax3\`:
@@ -85,6 +117,7 @@ All classes live under `HTMLSax3\`:
 | `src/HTMLSax3.php` | `HTMLSax3` |
 | `src/NullHandler.php` | `HTMLSax3` |
 | `src/helpers.php` | `HTMLSax3` (provides the `HTMLSax3\tap()` function) |
+| `src/States/State.php` | `HTMLSax3\States` |
 | `src/States/StateParser.php` | `HTMLSax3\States` |
 | `src/States/StartingState.php` | `HTMLSax3\States` |
 | `src/States/ClosingTagState.php` | `HTMLSax3\States` |
@@ -115,33 +148,33 @@ use HTMLSax3\HTMLSax3;
 
 // Define a handler object containing your SAX callbacks.
 $handler = new class {
-    public function openHandler(HTMLSax3 $parser, string $tag, array $attrs): void
+    public function open_handler(HTMLSax3 $parser, string $tag, array $attrs, bool $empty): void
     {
         echo "open: <$tag>\n";
         print_r($attrs);
     }
 
-    public function closeHandler(HTMLSax3 $parser, string $tag): void
+    public function close_handler(HTMLSax3 $parser, string $tag, bool $empty): void
     {
         echo "close: </$tag>\n";
     }
 
-    public function dataHandler(HTMLSax3 $parser, string $data): void
+    public function data_handler(HTMLSax3 $parser, string $data): void
     {
         echo 'data: ' . trim($data) . "\n";
     }
 
-    public function escapeHandler(HTMLSax3 $parser, string $data): void
+    public function escape_handler(HTMLSax3 $parser, string $data): void
     {
         echo 'escape: ' . trim($data) . "\n";
     }
 
-    public function piHandler(HTMLSax3 $parser, string $target, string $data): void
+    public function pi_handler(HTMLSax3 $parser, string $target, string $data): void
     {
         echo "pi: <?$target $data?>\n";
     }
 
-    public function jaspHandler(HTMLSax3 $parser, string $data): void
+    public function jasp_handler(HTMLSax3 $parser, string $data): void
     {
         echo "jasp: $data\n";
     }
@@ -149,11 +182,11 @@ $handler = new class {
 
 $parser = new HTMLSax3();
 $parser->set_object($handler);
-$parser->set_element_handler('openHandler', 'closeHandler');
-$parser->set_data_handler('dataHandler');
-$parser->set_escape_handler('escapeHandler');
-$parser->set_pi_handler('piHandler');
-$parser->set_jasp_handler('jaspHandler');
+$parser->set_element_handler('open_handler', 'close_handler');
+$parser->set_data_handler('data_handler');
+$parser->set_escape_handler('escape_handler');
+$parser->set_pi_handler('pi_handler');
+$parser->set_jasp_handler('jasp_handler');
 
 $parser->parse('<p>Hello <em>world</em>!<!-- a comment --></p>');
 ```
@@ -168,9 +201,13 @@ open: <em>
 data: world
 close: </em>
 data: !
-escape: <!-- a comment -->
+escape: -- a comment --
 close: </p>
 ```
+
+The callback method names are up to you — the library only calls the names you
+register. The `$empty` flag tells the open and close callbacks whether the tag
+was self closing (`<br/>`).
 
 ---
 
@@ -181,11 +218,11 @@ close: </p>
 #### `__construct()`
 Instantiates the parser, attaches a `NullHandler` as the default handler for every callback channel, and pre-creates all state objects.
 
-#### `set_object(object &$object): true`
-Attaches the user handler object. Stored by reference so that decorators can wrap it in place.
+#### `set_object(object $object): true`
+Attaches the user handler object. Every callback channel that has not been replaced by a decorator follows this object, so it may be set before or after the individual `set_*_handler()` calls.
 
 ```php
-$parser->set_object($myHandler);
+$parser->set_object($my_handler);
 ```
 
 #### `set_option(string $name, int $value = 1): true`
@@ -238,16 +275,16 @@ Begins parsing `$data`. All callbacks fire on the attached handler object.
 ```php
 class MyHandler
 {
-    public function openHandler(HTMLSax3 $parser, string $tag, array $attrs): bool;
-    public function closeHandler(HTMLSax3 $parser, string $tag): bool;
-    public function dataHandler(HTMLSax3 $parser, string $data): bool;
-    public function escapeHandler(HTMLSax3 $parser, string $data): bool;
-    public function piHandler(HTMLSax3 $parser, string $target, string $data): bool;
-    public function jaspHandler(HTMLSax3 $parser, string $data): bool;
+    public function open_handler(HTMLSax3 $parser, string $tag, array $attrs, bool $empty): bool;
+    public function close_handler(HTMLSax3 $parser, string $tag, bool $empty): bool;
+    public function data_handler(HTMLSax3 $parser, string $data): bool;
+    public function escape_handler(HTMLSax3 $parser, string $data): bool;
+    public function pi_handler(HTMLSax3 $parser, string $target, string $data): bool;
+    public function jasp_handler(HTMLSax3 $parser, string $data): bool;
 }
 ```
 
-Each callback should return `true`. Returning `false` does **not** halt parsing (this matches the original HTMLSax3 semantics).
+Each callback should return `true`. Returning `false` does **not** halt parsing (this matches the original HTMLSax3 semantics). The `$empty` flag marks self-closing tags such as `<br/>`.
 
 ---
 
@@ -260,9 +297,10 @@ The public API is **fully preserved**. Existing handler code works without modif
 | Namespace added: `HTMLSax3\` with `HTMLSax3\States\` and `HTMLSax3\Decorators\` sub-namespaces | PSR-4 autoloading |
 | `StateParser` moved from `src/StateParser.php` to `src/States/StateParser.php` (namespace `HTMLSax3\States`) | Co-location with the state classes it coordinates |
 | `PEAR::raiseError()` → `InvalidArgumentException` | PEAR is unmaintained |
-| Inconsistent `ScanCharacter()` / `IgnoreCharacter()` unified to lowercase | PHP 8 method-name conventions |
+| Inconsistent `ScanCharacter()` / `IgnoreCharacter()` unified to `snake_case` | PHP 8 naming conventions |
+| Internal methods, properties and variables renamed to `snake_case` | House style; the public API of `HTMLSax3` is untouched |
 | `function DoNothing()` → `function DoNothing(mixed ...$_args): void` | Variadic handles every SAX callback arity |
-| Strict types enabled | PHP 8.5 best practice |
+| Strict types enabled | PHP 8.4 best practice |
 
 If you have a non-Composer installation that referenced `HTMLSax3\StateParser` at the root, add this to your bootstrap:
 
@@ -279,7 +317,7 @@ if (!class_exists('HTMLSax3\StateParser', false)) {
 
 ### Requirements
 
-- PHP **8.5** or later
+- PHP **8.4** or later
 - Composer
 
 ### Setup
@@ -293,12 +331,14 @@ composer install
 ### Running tests
 
 ```bash
-composer test              # PHPUnit
+composer test              # PHPUnit + PHPStan level 8
+composer test:unit         # PHPUnit only
+composer test:stan         # PHPStan level 8 only
 composer test:coverage     # With HTML coverage report
-composer stan              # PHPStan at max level
+composer stan              # PHPStan level 8
 composer cs-check          # Check code style (dry run)
 composer cs-fix            # Auto-fix code style
-composer phpcs             # PSR-12 sniffs
+composer phpcs             # House style sniffs
 ```
 
 ### Directory layout
@@ -317,10 +357,11 @@ src/
 │   ├── Tab.php
 │   └── Trim.php
 └── States/
-    ├── StateParser.php        # State-machine coordinator
-    │                          # (namespace HTMLSax3\States;
-    │                          #  also declares STATE_* constants)
-    ├── ClosingTagState.php    # namespace HTMLSax3\States
+    ├── State.php               # Parser state contract (namespace HTMLSax3\States)
+    ├── StateParser.php         # State-machine coordinator
+    │                           # (namespace HTMLSax3\States;
+    │                           #  also declares STATE_* constants)
+    ├── ClosingTagState.php     # namespace HTMLSax3\States
     ├── EscapeState.php
     ├── JaspState.php
     ├── OpeningTagState.php

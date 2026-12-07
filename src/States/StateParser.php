@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HTMLSax3\States;
 
 use HTMLSax3\HTMLSax3;
+use HTMLSax3\NullHandler;
 
 /**
  * Define parser states.
@@ -150,35 +151,94 @@ class StateParser
 
 	/**
 	 * Array of state objects
-	 * @var array<int,object>
+	 * @var array<int,State>
 	 * @access private
 	 */
-	public array $State = [];
+	public array $states = [];
 
 	/**
 	 * Constructs StateParser setting up states
 	 * @param HTMLSax3 $htmlsax instance of user front end class
 	 * @access protected
 	 */
-	public function __construct(HTMLSax3 &$htmlsax)
+	public function __construct(HTMLSax3 $htmlsax)
 	{
-		$this->htmlsax = &$htmlsax;
+		$this->htmlsax = $htmlsax;
 
-		$this->State[STATE_START]       = new StartingState();
-		$this->State[STATE_CLOSING_TAG] = new ClosingTagState();
-		$this->State[STATE_TAG]         = new TagState();
-		$this->State[STATE_OPENING_TAG] = new OpeningTagState();
-		$this->State[STATE_PI]          = new PiState();
-		$this->State[STATE_JASP]        = new JaspState();
-		$this->State[STATE_ESCAPE]      = new EscapeState();
+		$this->states[STATE_START]       = new StartingState();
+		$this->states[STATE_CLOSING_TAG] = new ClosingTagState();
+		$this->states[STATE_TAG]         = new TagState();
+		$this->states[STATE_OPENING_TAG] = new OpeningTagState();
+		$this->states[STATE_PI]          = new PiState();
+		$this->states[STATE_JASP]        = new JaspState();
+		$this->states[STATE_ESCAPE]      = new EscapeState();
 
-		$this->parser_options['XML_OPTION_TRIM_DATA_NODES']  = 0;
+		$this->parser_options['XML_OPTION_TRIM_DATA_NODES']   = 0;
 		$this->parser_options['XML_OPTION_CASE_FOLDING']      = 0;
-		$this->parser_options['XML_OPTION_LINEFEED_BREAK']   = 0;
-		$this->parser_options['XML_OPTION_TAB_BREAK']        = 0;
-		$this->parser_options['XML_OPTION_ENTITIES_PARSED']  = 0;
+		$this->parser_options['XML_OPTION_LINEFEED_BREAK']    = 0;
+		$this->parser_options['XML_OPTION_TAB_BREAK']         = 0;
+		$this->parser_options['XML_OPTION_ENTITIES_PARSED']   = 0;
 		$this->parser_options['XML_OPTION_ENTITIES_UNPARSED'] = 0;
-		$this->parser_options['XML_OPTION_STRIP_ESCAPES']    = 0;
+		$this->parser_options['XML_OPTION_STRIP_ESCAPES']     = 0;
+
+		// Every callback channel starts out pointing at the default handler.
+		$this->handler_default          = new NullHandler();
+		$this->handler_object_element   = $this->handler_default;
+		$this->handler_object_data      = $this->handler_default;
+		$this->handler_object_pi        = $this->handler_default;
+		$this->handler_object_jasp      = $this->handler_default;
+		$this->handler_object_escape    = $this->handler_default;
+		$this->handler_method_opening   = 'DoNothing';
+		$this->handler_method_closing   = 'DoNothing';
+		$this->handler_method_data      = 'DoNothing';
+		$this->handler_method_pi        = 'DoNothing';
+		$this->handler_method_jasp      = 'DoNothing';
+		$this->handler_method_escape    = 'DoNothing';
+	}
+
+	/**
+	 * Assigns the user defined handler object.
+	 *
+	 * Every callback channel that still points at the previous default
+	 * object is updated as well, so that calling set_object() after the
+	 * individual set_*_handler() calls still replaces the handler object
+	 * for all channels. Channels that have been replaced by a decorator
+	 * keep their decorator.
+	 *
+	 * @param object $object handler object containing SAX callback methods
+	 * @access protected
+	 * @return void
+	 */
+	public function set_handler_object(object $object): void
+	{
+		$previous = $this->handler_default;
+
+		$this->handler_default = $object;
+
+		if ($this->handler_object_element === $previous)
+		{
+			$this->handler_object_element = $object;
+		}
+
+		if ($this->handler_object_data === $previous)
+		{
+			$this->handler_object_data = $object;
+		}
+
+		if ($this->handler_object_pi === $previous)
+		{
+			$this->handler_object_pi = $object;
+		}
+
+		if ($this->handler_object_jasp === $previous)
+		{
+			$this->handler_object_jasp = $object;
+		}
+
+		if ($this->handler_object_escape === $previous)
+		{
+			$this->handler_object_escape = $object;
+		}
 	}
 
 	/**
@@ -186,7 +246,7 @@ class StateParser
 	 * @access protected
 	 * @return void
 	 */
-	public function unscanCharacter(): void
+	public function unscan_character(): void
 	{
 		--$this->position;
 	}
@@ -196,7 +256,7 @@ class StateParser
 	 * @access protected
 	 * @return void
 	 */
-	public function ignoreCharacter(): void
+	public function ignore_character(): void
 	{
 		++$this->position;
 	}
@@ -206,7 +266,7 @@ class StateParser
 	 * @access protected
 	 * @return string|null
 	 */
-	public function scanCharacter(): ?string
+	public function scan_character(): ?string
 	{
 		if ($this->position < $this->length)
 		{
@@ -223,7 +283,7 @@ class StateParser
 	 * @access protected
 	 * @return string
 	 */
-	public function scanUntilString(string $string): string
+	public function scan_until_string(string $string): string
 	{
 		$start = $this->position;
 		$pos   = strpos($this->rawtext, $string, $start);
@@ -247,7 +307,7 @@ class StateParser
 	 * @access protected
 	 * @return string
 	 */
-	public function scanUntilCharacters(string $string): string
+	public function scan_until_characters(string $string): string
 	{
 		$start  = $this->position;
 		$length = strcspn($this->rawtext, $string, $start);
@@ -261,7 +321,7 @@ class StateParser
 	 * @access protected
 	 * @return void
 	 */
-	public function ignoreWhitespace(): void
+	public function ignore_whitespace(): void
 	{
 		$this->position += strspn($this->rawtext, " \n\r\t", $this->position);
 	}
@@ -280,9 +340,9 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Trim(
 				$this->handler_object_data,
 				$this->handler_method_data,
-				);
+			);
 			$this->handler_object_data = $decorator;
-			$this->handler_method_data = 'trimData';
+			$this->handler_method_data = 'trim_data';
 		}
 
 		if ($this->parser_options['XML_OPTION_CASE_FOLDING'] === 1)
@@ -291,10 +351,10 @@ class StateParser
 				$this->handler_object_element,
 				$this->handler_method_opening,
 				$this->handler_method_closing,
-				);
-			$this->handler_object_element = &$open_decor;
-			$this->handler_method_opening = 'foldOpen';
-			$this->handler_method_closing = 'foldClose';
+			);
+			$this->handler_object_element = $open_decor;
+			$this->handler_method_opening = 'fold_open';
+			$this->handler_method_closing = 'fold_close';
 		}
 
 		if ($this->parser_options['XML_OPTION_LINEFEED_BREAK'] === 1)
@@ -302,9 +362,9 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Linefeed(
 				$this->handler_object_data,
 				$this->handler_method_data,
-				);
+			);
 			$this->handler_object_data = $decorator;
-			$this->handler_method_data = 'breakData';
+			$this->handler_method_data = 'break_data';
 		}
 
 		if ($this->parser_options['XML_OPTION_TAB_BREAK'] === 1)
@@ -312,9 +372,9 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Tab(
 				$this->handler_object_data,
 				$this->handler_method_data,
-				);
+			);
 			$this->handler_object_data = $decorator;
-			$this->handler_method_data = 'breakData';
+			$this->handler_method_data = 'break_data';
 		}
 
 		if ($this->parser_options['XML_OPTION_ENTITIES_UNPARSED'] === 1)
@@ -322,9 +382,9 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Entities_Unparsed(
 				$this->handler_object_data,
 				$this->handler_method_data,
-				);
+			);
 			$this->handler_object_data = $decorator;
-			$this->handler_method_data = 'breakData';
+			$this->handler_method_data = 'break_data';
 		}
 
 		if ($this->parser_options['XML_OPTION_ENTITIES_PARSED'] === 1)
@@ -332,9 +392,9 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Entities_Parsed(
 				$this->handler_object_data,
 				$this->handler_method_data,
-				);
+			);
 			$this->handler_object_data = $decorator;
-			$this->handler_method_data = 'breakData';
+			$this->handler_method_data = 'break_data';
 		}
 
 		// Note switched on by default
@@ -343,8 +403,8 @@ class StateParser
 			$decorator = new \HTMLSax3\Decorators\Escape_Stripper(
 				$this->handler_object_escape,
 				$this->handler_method_escape,
-				);
-			$this->handler_object_escape = &$decorator;
+			);
+			$this->handler_object_escape = $decorator;
 			$this->handler_method_escape = 'strip';
 		}
 
@@ -363,10 +423,10 @@ class StateParser
 	 */
 	public function _parse(int $state = STATE_START): void
 	{
-		do {
-			$state = $this->State[$state]->parse($this);
+		do
+		{
+			$state = $this->states[$state]->parse($this);
 		}
 		while ($state !== STATE_STOP && $this->position < $this->length);
 	}
 }
-

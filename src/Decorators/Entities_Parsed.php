@@ -44,19 +44,24 @@ class Entities_Parsed
 	 * @param string $data element data
 	 * @access protected
 	 */
-	public function breakData(\HTMLSax3\HTMLSax3 $parser, string $data): void
+	public function break_data(\HTMLSax3\HTMLSax3 $parser, string $data): void
 	{
 		$chunks = preg_split(
 			'/(&.+?;)/',
 			$data,
 			-1,
 			PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY,
-			);
+		);
+
+		if ($chunks === false)
+		{
+			return;
+		}
 
 		foreach ($chunks as $chunk)
 		{
 			$decoded = html_entity_decode($chunk, ENT_NOQUOTES, 'UTF-8');
-			$this->orig_obj->{$this->orig_method}($this, $decoded);
+			$this->orig_obj->{$this->orig_method}($parser, $decoded);
 		}
 	}
 }

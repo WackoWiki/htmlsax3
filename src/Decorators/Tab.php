@@ -44,11 +44,11 @@ class Tab
 	 * @param string $data element data
 	 * @access protected
 	 */
-	public function breakData(\HTMLSax3\HTMLSax3 $parser, string $data): void
+	public function break_data(\HTMLSax3\HTMLSax3 $parser, string $data): void
 	{
 		foreach (explode("\t", $data) as $chunk)
 		{
-			$this->orig_obj->{$this->orig_method}($this, $chunk);
+			$this->orig_obj->{$this->orig_method}($parser, $chunk);
 		}
 	}
 }

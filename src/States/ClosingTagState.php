@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class ClosingTagState
+class ClosingTagState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,19 +18,19 @@ class ClosingTagState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$tag = $context->scanUntilCharacters('/>');
+		$tag = $context->scan_until_characters('/>');
 
 		if ($tag !== '')
 		{
-			$char = $context->scanCharacter();
+			$char = $context->scan_character();
 
 			if ($char === '/')
 			{
-				$char = $context->scanCharacter();
+				$char = $context->scan_character();
 
 				if ($char !== '>')
 				{
-					$context->unscanCharacter();
+					$context->unscan_character();
 				}
 			}
 

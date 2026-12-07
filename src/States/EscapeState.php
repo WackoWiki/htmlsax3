@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class EscapeState
+class EscapeState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,38 +18,38 @@ class EscapeState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$char = $context->scanCharacter();
+		$char = $context->scan_character();
 
 		if ($char === '-')
 		{
-			$char = $context->scanCharacter();
-			$context->unscanCharacter();
+			$char = $context->scan_character();
+			$context->unscan_character();
 
 			if ($char === '-')
 			{
-				$context->unscanCharacter();
-				$text = $context->scanUntilString('-->');
-				$text .= $context->scanCharacter();
-				$text .= $context->scanCharacter();
+				$context->unscan_character();
+				$text = $context->scan_until_string('-->');
+				$text .= $context->scan_character();
+				$text .= $context->scan_character();
 			}
 			else
 			{
-				$text = $context->scanUntilString('>');
+				$text = $context->scan_until_string('>');
 			}
 		}
 		else if ($char === '[')
 		{
-			$context->unscanCharacter();
-			$text = $context->scanUntilString(']>');
-			$text .= $context->scanCharacter();
+			$context->unscan_character();
+			$text = $context->scan_until_string(']>');
+			$text .= $context->scan_character();
 		}
 		else
 		{
-			$context->unscanCharacter();
-			$text = $context->scanUntilString('>');
+			$context->unscan_character();
+			$text = $context->scan_until_string('>');
 		}
 
-		$context->ignoreCharacter();
+		$context->ignore_character();
 
 		if ($text !== '')
 		{

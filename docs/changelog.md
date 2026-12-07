@@ -4,9 +4,24 @@ All notable changes to this project will be documented in this file.
 
 --------------------------------------------------------------------------------
 
+## [5.0.0] - 2026-12-07
+* Require PHP 8.4 (raised from 8.3)
+* Update PHPUnit to version 12
+* Run PHPStan level 8 next to the PHPUnit suite (`composer test`) and fix all findings
+* Fix broken callback routing: the decorator channels no longer share a reference
+  with the default handler, so `XML_OPTION_TRIM_DATA_NODES` and friends no longer
+  hijack the element, PI, JASP or escape callbacks
+* Fix the `Tab`, `Entities_Parsed`, `Entities_Unparsed` and `Escape_Stripper`
+  decorators passing the decorator instead of the parser to the wrapped handler
+* Add the `HTMLSax3\States\State` contract implemented by every parser state
+* Rename internal methods, properties and variables to `snake_case`; the public
+  `HTMLSax3` API, the `STATE_*` constants and `NullHandler::DoNothing()` are unchanged
+* Add `.php-cs-fixer.dist.php` and `phpcs.xml.dist` encoding the house style
+  (tabs, Allman braces, `snake_case` functions)
+
 ## [4.1.0] - 2023-06-14
 * Strict types throughout (declare(strict_types=1))
-* Modernized PHP 8.5-compatible version of HTMLSax3
+* Modernized PHP 8.4-compatible version of HTMLSax3
 
 ## [4.0.0] - 2023-07-27
 * Add travis [CloCkWeRX]

@@ -53,7 +53,7 @@ class Escape_Stripper
 				'/^\-\-/',    // Opening comment: --
 				'/\-\-$/',    // Closing comment: --
 			];
-			$data = preg_replace($patterns, '', $data);
+			$data = preg_replace($patterns, '', $data) ?? $data;
 
 			// Check for XML CDATA sections (note: don't do both!)
 		}
@@ -63,9 +63,9 @@ class Escape_Stripper
 				'/^\[.*CDATA.*\[/s',    // Opening CDATA
 				'/\].*\]$/s',           // Closing CDATA
 			];
-			$data = preg_replace($patterns, '', $data);
+			$data = preg_replace($patterns, '', $data) ?? $data;
 		}
 
-		$this->orig_obj->{$this->orig_method}($this, $data);
+		$this->orig_obj->{$this->orig_method}($parser, $data);
 	}
 }

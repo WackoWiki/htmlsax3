@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class StartingState
+class StartingState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,7 +18,7 @@ class StartingState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$data = $context->scanUntilString('<');
+		$data = $context->scan_until_string('<');
 
 		if ($data !== '')
 		{
@@ -26,7 +26,7 @@ class StartingState
 			{$context->handler_method_data}($context->htmlsax, $data);
 		}
 
-		$context->ignoreCharacter();
+		$context->ignore_character();
 
 		return STATE_TAG;
 	}

@@ -9,7 +9,7 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class PiState
+class PiState implements State
 {
 	/**
 	 * @param StateParser $context subclass
@@ -18,8 +18,8 @@ class PiState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$target = $context->scanUntilCharacters(" \n\r\t");
-		$data   = $context->scanUntilString('?>');
+		$target = $context->scan_until_characters(" \n\r\t");
+		$data   = $context->scan_until_string('?>');
 
 		if ($data !== '')
 		{
@@ -27,8 +27,8 @@ class PiState
 			{$context->handler_method_pi}($context->htmlsax, $target, $data);
 		}
 
-		$context->ignoreCharacter();
-		$context->ignoreCharacter();
+		$context->ignore_character();
+		$context->ignore_character();
 
 		return STATE_START;
 	}

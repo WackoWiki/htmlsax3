@@ -9,65 +9,62 @@ namespace HTMLSax3\States;
  * @package HTMLSax3
  * @access protected
  */
-class OpeningTagState
+class OpeningTagState implements State
 {
-	/** @var array<string,string|null> */
-	private array $attrs = [];
-
 	/**
 	 * Handles attributes
 	 * @param StateParser $context parser state
 	 * @return array<string,string|null>
 	 * @access protected
 	 */
-	public function parseAttributes(StateParser $context): array
+	public function parse_attributes(StateParser $context): array
 	{
-		$Attributes = [];
+		$attributes = [];
 
-		$context->ignoreWhitespace();
-		$attributename = $context->scanUntilCharacters("=/> \n\r\t");
+		$context->ignore_whitespace();
+		$attribute_name = $context->scan_until_characters("=/> \n\r\t");
 
-		while ($attributename !== '')
+		while ($attribute_name !== '')
 		{
-			$attributevalue = null;
-			$context->ignoreWhitespace();
-			$char = $context->scanCharacter();
+			$attribute_value = null;
+			$context->ignore_whitespace();
+			$char = $context->scan_character();
 
 			if ($char === '=')
 			{
-				$context->ignoreWhitespace();
-				$char = $context->scanCharacter();
+				$context->ignore_whitespace();
+				$char = $context->scan_character();
 
 				if ($char === '"')
 				{
-					$attributevalue = $context->scanUntilString('"');
-					$context->ignoreCharacter();
+					$attribute_value = $context->scan_until_string('"');
+					$context->ignore_character();
 				}
 				else if ($char === "'")
 				{
-					$attributevalue = $context->scanUntilString("'");
-					$context->ignoreCharacter();
+					$attribute_value = $context->scan_until_string("'");
+					$context->ignore_character();
 				}
 				else
 				{
-					$context->unscanCharacter();
-					$attributevalue =
-					$context->scanUntilCharacters("> \n\r\t");
+					$context->unscan_character();
+					$attribute_value =
+					$context->scan_until_characters("> \n\r\t");
 				}
 			}
 			else if ($char !== null)
 			{
-				$attributevalue = null;
-				$context->unscanCharacter();
+				$attribute_value = null;
+				$context->unscan_character();
 			}
 
-			$Attributes[$attributename] = $attributevalue;
+			$attributes[$attribute_name] = $attribute_value;
 
-			$context->ignoreWhitespace();
-			$attributename = $context->scanUntilCharacters("=/> \n\r\t");
+			$context->ignore_whitespace();
+			$attribute_name = $context->scan_until_characters("=/> \n\r\t");
 		}
 
-		return $Attributes;
+		return $attributes;
 	}
 
 	/**
@@ -77,35 +74,45 @@ class OpeningTagState
 	 */
 	public function parse(StateParser $context): int
 	{
-		$tag = $context->scanUntilCharacters("/> \n\r\t");
+		$tag = $context->scan_until_characters("/> \n\r\t");
 
 		if ($tag !== '')
 		{
-			$this->attrs    = [];
-			$Attributes     = $this->parseAttributes($context);
-			$char           = $context->scanCharacter();
+			$attributes = $this->parse_attributes($context);
+			$char       = $context->scan_character();
 
 			if ($char === '/')
 			{
-				$char = $context->scanCharacter();
+				$char = $context->scan_character();
 
 				if ($char !== '>')
 				{
-					$context->unscanCharacter();
+					$context->unscan_character();
 				}
 
 				$context->handler_object_element->
-				{$context->handler_method_opening}($context->htmlsax, $tag,
-				$Attributes, true);
+				{$context->handler_method_opening}(
+					$context->htmlsax,
+					$tag,
+					$attributes,
+					true
+				);
 				$context->handler_object_element->
-				{$context->handler_method_closing}($context->htmlsax, $tag,
-				true);
+				{$context->handler_method_closing}(
+					$context->htmlsax,
+					$tag,
+					true
+				);
 			}
 			else
 			{
 				$context->handler_object_element->
-				{$context->handler_method_opening}($context->htmlsax, $tag,
-				$Attributes, false);
+				{$context->handler_method_opening}(
+					$context->htmlsax,
+					$tag,
+					$attributes,
+					false
+				);
 			}
 		}
 

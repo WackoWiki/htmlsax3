@@ -44,7 +44,7 @@ class Linefeed
 	 * @param string $data element data
 	 * @access protected
 	 */
-	public function breakData(\HTMLSax3\HTMLSax3 $parser, string $data): void
+	public function break_data(\HTMLSax3\HTMLSax3 $parser, string $data): void
 	{
 		foreach (explode("\n", $data) as $chunk)
 		{

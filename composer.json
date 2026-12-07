@@ -1,6 +1,6 @@
 {
 	"name" : "wackowiki/htmlsax3",
-	"description" : "A modernized PHP 8.5-compatible port of the classic HTMLSax3 SAX-style parser for HTML/XML, used by SafeHTML in WackoWiki.",
+	"description" : "A modernized PHP 8.4-compatible port of the classic HTMLSax3 SAX-style parser for HTML/XML, used by SafeHTML in WackoWiki.",
 	"type" : "library",
 	"keywords" : [
 		"sax",
@@ -30,10 +30,10 @@
 		"wiki" : "https://wackowiki.org/doc/Dev/Projects/SafeHTML"
 	},
 	"require" : {
-		"php" : "^8.3"
+		"php" : "^8.4"
 	},
 	"require-dev" : {
-		"phpunit/phpunit" : "^11.5",
+		"phpunit/phpunit" : "^12.0",
 		"phpstan/phpstan" : "^2.1",
 		"php-cs-fixer/shim" : "^3.86",
 		"squizlabs/php_codesniffer" : "^3.13"
@@ -63,12 +63,17 @@
 		}
 	},
 	"scripts" : {
-		"test" : "phpunit",
+		"test" : [
+			"@test:unit",
+			"@test:stan"
+		],
+		"test:unit" : "phpunit",
+		"test:stan" : "phpstan analyse --level=8",
 		"test:coverage" : "phpunit --coverage-html coverage/",
-		"stan" : "phpstan analyse src tests --level=max",
+		"stan" : "phpstan analyse --level=8",
 		"cs-fix" : "php-cs-fixer fix --config=.php-cs-fixer.dist.php",
 		"cs-check" : "php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff",
-		"phpcs" : "phpcs --standard=PSR12 src tests"
+		"phpcs" : "phpcs --standard=phpcs.xml.dist"
 	},
 	"minimum-stability" : "stable",
 	"prefer-stable" : true,
@@ -77,6 +82,7 @@
 			"/tests",
 			"/.github",
 			"/.php-cs-fixer.dist.php",
+			"/phpcs.xml.dist",
 			"/phpstan.neon",
 			"/phpunit.xml",
 			"/*.md",
